@@ -1,0 +1,5 @@
+-r requirements.txt
+
+# API and parser regression tests
+pytest>=8.0
+httpx>=0.27

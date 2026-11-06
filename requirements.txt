@@ -1,0 +1,18 @@
+--index-url https://pypi.tuna.tsinghua.edu.cn/simple
+
+# 已有依赖：Excel 提取
+openpyxl>=3.1.2
+xlrd>=2.0.1
+# openpyxl 封面图片读写
+Pillow>=12.2.0
+
+# 后端 Web 框架
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+python-multipart>=0.0.9
+minio>=7.2.0
+
+# 数据校验
+pydantic>=2.8.0
+pydantic-settings>=2.4.0
+

@@ -1,0 +1,238 @@
+{
+  "start_row": 4,
+  "columns": {
+    "1": {
+      "name": "NO. / 序号",
+      "sources": [
+        "sequence"
+      ],
+      "default": "",
+      "required": true
+    },
+    "2": {
+      "name": "ITEM NO. / 设备位号",
+      "sources": [
+        "detail.位号"
+      ],
+      "default": "",
+      "required": true
+    },
+    "3": {
+      "name": "EQUIPMENT NAME / 设备名称",
+      "sources": [
+        "public.设备名称",
+        "public.文档名称",
+        "detail.字段.EQUIPMENT NAME 设备名称",
+        "detail.字段.Name 名称",
+        "detail.字段.名称",
+        "detail.字段.类型",
+        "detail.字段.Type 类型",
+        "source_file_stem"
+      ],
+      "default": "",
+      "required": false
+    },
+    "4": {
+      "name": "EQUIPMENT DESCRIPTION / 设备描述",
+      "sources": [
+        "detail.字段.EQUIPMENT DESCRIPTION 设备描述",
+        "detail.字段.设备描述",
+        "equipment_description_mapping"
+      ],
+      "default": "",
+      "required": false
+    },
+    "5": {
+      "name": "MATERIAL / 材质",
+      "sources": [
+        "detail.字段.MATERIAL 材质",
+        "detail.字段.MOC 材质",
+        "detail.字段.Material 材质"
+      ],
+      "default": "",
+      "required": false
+    },
+    "6": {
+      "name": "MEDIUM / 介质",
+      "sources": [
+        "detail.字段.MEDIUM 介质",
+        "detail.字段.Fluid 介质",
+        "detail.字段.Upsteam Fluid 入口介质",
+        "detail.字段.Phase. 媒介"
+      ],
+      "default": "",
+      "required": false
+    },
+    "7": {
+      "name": "VISC. / 粘度",
+      "sources": [
+        "detail.字段.VISC. (cP) 粘度",
+        "detail.字段.Viscosity (cP) 粘度 (cP)",
+        "detail.字段.介质粘度",
+        "viscosity_kn_fallback"
+      ],
+      "default": "",
+      "required": false
+    },
+    "8": {
+      "name": "DENS. / 密度",
+      "sources": [
+        "detail.字段.DENS. 密度 (kg/m³)",
+        "detail.字段.Density (kg/m3)密度 (kg/m3)",
+        "detail.字段.介质密度"
+      ],
+      "default": "",
+      "required": false
+    },
+    "9": {
+      "name": "P&ID NO. / P&ID图号",
+      "sources": [
+        "detail.PID号"
+      ],
+      "default": "",
+      "required": true
+    },
+    "10": {
+      "name": "CONNECTION STYLE / 形式",
+      "sources": [
+        "detail.字段.CONNECTION 连接 形式 STYLE",
+        "detail.字段.CONNECTION 连接",
+        "detail.字段.CONNECTION STYLE 连接型式",
+        "detail.字段.形式"
+      ],
+      "default": "",
+      "required": false
+    },
+    "11": {
+      "name": "CONNECTION STANDARD / 标准",
+      "sources": [
+        "detail.字段.STANDARD",
+        "detail.字段.Standard 标准",
+        "detail.字段.标准",
+        "detail.字段.CONNECTION STANDARD 连接标准"
+      ],
+      "default": "",
+      "required": false
+    },
+    "12": {
+      "name": "CONNECTION SIZE / 尺寸",
+      "sources": [
+        "detail.字段.SIZE",
+        "detail.字段.Size 尺寸",
+        "detail.字段.CONNECTION SIZE 管道连接尺寸",
+        "detail.字段.尺寸"
+      ],
+      "default": "",
+      "required": false
+    },
+    "13": {
+      "name": "OP. CONDITION PRESS. / 操作压力",
+      "sources": [
+        "detail.字段.操作压力",
+        "detail.字段.OP. CONDITION 操作条件",
+        "detail.字段.Operation 操作条件",
+        "detail.字段.Pressure 压力",
+        "detail.字段.PRESSURE 压力",
+        "detail.字段.Upstream 入口"
+      ],
+      "default": "",
+      "required": false
+    },
+    "14": {
+      "name": "OP. CONDITION TEMP. / 操作温度",
+      "sources": [
+        "detail.字段.操作温度",
+        "detail.字段.TEMP.温度",
+        "detail.字段.Temp. 温度",
+        "detail.字段.TEMP. 温度"
+      ],
+      "default": "",
+      "required": false
+    },
+    "15": {
+      "name": "DES. CONDITION PRESS. / 设计压力",
+      "sources": [
+        "detail.字段.设计压力",
+        "detail.字段.DES. CONDITION 设计条件",
+        "detail.字段.Design Pressure 设计压力",
+        "public.设计压力"
+      ],
+      "default": "",
+      "required": false
+    },
+    "16": {
+      "name": "DES. CONDITION TEMP. / 设计温度",
+      "sources": [
+        "detail.字段.设计温度",
+        "detail.字段.Design Temperature 设计温度",
+        "public.设计温度"
+      ],
+      "default": "",
+      "required": false
+    },
+    "17": {
+      "name": "SUPPLIER / 厂家名称",
+      "sources": [
+        "detail.字段.SUPPLY INFORMATION 供货信息",
+        "detail.字段.SUP'R 厂家名称",
+        "detail.字段.厂家名称",
+        "public.供应商"
+      ],
+      "default": "",
+      "required": false
+    },
+    "18": {
+      "name": "MODEL NO. / 型号",
+      "sources": [
+        "detail.字段.MODEL NO. 型号",
+        "detail.字段.Model Number 型号",
+        "detail.字段.型号",
+        "public.型号"
+      ],
+      "default": "",
+      "required": false
+    },
+    "19": {
+      "name": "DATA SHEET OR DWG. NO. / 数据表或图纸文件号",
+      "sources": [
+        "detail.字段.DATA SHEET OR DWG. NO. 数据表或图纸文件号",
+        "detail.字段.DOCUMENTNO_1",
+        "public.文件编号",
+        "source_document_number",
+        "source_file_stem"
+      ],
+      "default": "",
+      "required": false
+    },
+    "20": {
+      "name": "ITEM NO. / 物料编码",
+      "sources": [
+        "detail.字段.ITEM NO. 物料编码",
+        "detail.字段.物料编码"
+      ],
+      "append_sources": [
+        "detail.字段.滤壳物料编码",
+        "detail.字段.滤芯物料编码"
+      ],
+      "default": "",
+      "required": false
+    },
+    "21": {
+      "name": "REMARKS / 备注",
+      "sources": [
+        "detail.字段.REMARKS 备注",
+        "detail.字段.Remark 备注",
+        "detail.字段.备注"
+      ],
+      "append_sources": [
+        "detail.字段.Polish 抛光",
+        "detail.字段.滤芯数量",
+        "detail.字段.滤壳尺寸",
+        "detail.字段.滤孔尺寸"
+      ],
+      "default": "",
+      "required": false
+    }
+  },
+  "description": "Equipment List 列映射规则：按 sources 顺序取第一个有效值；都没有时使用 default；required 仅用于 report.json 标记缺失，不会阻止生成。"
+}

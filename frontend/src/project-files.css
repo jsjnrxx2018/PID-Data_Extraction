@@ -1,0 +1,82 @@
+.project-files { display: flex; flex-direction: column; flex: 0 0 auto; height: clamp(360px, calc(100dvh - 330px), 850px); min-width: 0; background: #fff; border: 1px solid #ccd4dd; border-radius: 4px; color: #3b4f62; font-size: 12px; }
+.pf-heading, .pf-navigation, .pf-actions, .pf-file-name, .pf-search, .pf-notice { display: flex; align-items: center; gap: 7px; }
+.pf-heading { flex-wrap: wrap; }
+.project-files > .pf-heading { padding: 9px 11px; min-height: 52px; border-bottom: 1px solid #ccd4dd; background: #f6f8fb; border-radius: 3px 3px 0 0; gap: 6px; }
+.pf-heading h3 { font-size: 12px; font-weight: 600; margin: 0 auto 0 0; }
+.pf-heading-icon { color: #6c87a0; }
+.pf-heading .pf-backend { font-size: 10px; color: #8e9eac; margin-right: 7px; }
+.pf-icon, .pf-command { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 31px; border: 1px solid #becbd7; border-radius: 3px; padding: 6px 9px; background: #fff; font-size: 11px; color: #4c6276; text-decoration: none; white-space: nowrap; }
+.pf-icon { width: 29px; min-height: 29px; padding: 5px; flex: 0 0 auto; }
+.pf-icon:hover, .pf-command:hover { background: #edf3f8; border-color: #92abc0; }
+.project-files button:disabled { opacity: .4; cursor: not-allowed; }
+.pf-browser { display: grid; grid-template-columns: 176px minmax(0, 1fr); min-height: 0; flex: 1; overflow: hidden; }
+.pf-tree { background: #f7f9fc; border-right: 1px solid #d6dee7; padding: 0 5px 12px; min-width: 0; overflow: auto; }
+.pf-tree-heading { height: 39px; display: flex; align-items: center; padding: 0 7px; border-bottom: 1px solid #e0e6ed; font-size: 11px; font-weight: 600; margin: 0 -5px 7px; padding-left: 12px; background: #e9edf3; }
+.pf-tree-all, .pf-tree-project { display: flex; align-items: center; gap: 5px; width: 100%; text-align: left; padding: 8px 6px; border: 1px solid transparent; border-radius: 2px; color: #60778b; font-size: 11px; }
+.pf-tree-all { margin-bottom: 4px; color: #7c90a3; }
+.pf-tree-project span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-tree-all:hover, .pf-tree-project:hover, .pf-tree-row:hover { background: #eaf0f6; }
+.pf-tree .is-selected { background: #dfeefa; border-color: #bfd8ec; color: #25689c; }
+.pf-tree-row { display: flex; align-items: center; border: 1px solid transparent; border-radius: 2px; min-height: 32px; }
+.pf-tree-toggle { display: grid; place-items: center; width: 19px; align-self: stretch; color: #8da0b1; flex-shrink: 0; }
+.pf-tree-label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 5px; padding: 7px 3px 7px 0; text-align: left; font-size: 11px; }
+.pf-tree-label > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-tree-label svg, .pf-tree-project > svg:nth-child(2) { color: #668fae; }
+.pf-tree-children { margin-left: 12px; border-left: 1px solid #e0e7ef; padding-left: 2px; }
+.pf-tree-state { display: block; color: #8fa1b2; font-size: 10px; padding: 7px 5px; text-align: left; }
+.pf-tree-state.is-error { color: #ad7069; }
+.pf-content { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.pf-navigation { padding: 9px 11px; flex-wrap: wrap; min-height: 43px; gap: 8px; border-bottom: 1px solid #e5eaf0; }
+.pf-navigation nav { flex: 1; min-width: 80px; overflow-wrap: anywhere; line-height: 1.8; font-size: 11px; }
+.pf-navigation nav button:hover { text-decoration: underline; }
+.pf-root-link { color: #386d97; font-weight: 500; }
+.pf-parent { padding: 4px; width: 26px; min-height: 26px; flex: 0 0 26px; font-size: 0; border: 0; background: transparent; gap: 0; }
+.pf-parent svg { width: 14px; height: 14px; }
+.pf-root-state { font-size: 10px; color: #96a3af; white-space: nowrap; }
+.pf-navigation > .pf-command:last-child:not(.pf-parent) { min-height: 26px; padding: 4px 6px; font-size: 10px; background: #f6f9fc; }
+.pf-navigation > .pf-command:last-child svg { width: 12px; height: 12px; }
+.pf-search { padding: 7px 9px; border: 1px solid #d1dce6; border-radius: 3px; color: #8da0b1; margin: 10px 11px; max-width: 330px; }
+.pf-search svg { width: 14px; height: 14px; }
+.pf-search:focus-within { border-color: #81a9c8; box-shadow: 0 0 0 2px #e5eff8; }
+.pf-search input { width: 100%; min-width: 0; background: transparent; outline: none; box-shadow: none; font-size: 11px; color: #4f6477; }
+.pf-table-scroll { overflow: auto; min-width: 0; flex: 1; min-height: 0; }
+.pf-table-scroll thead { position: sticky; top: 0; z-index: 1; }
+.project-files table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.project-files th, .project-files td { text-align: left; border-bottom: 1px solid #e7ecf2; padding: 10px; vertical-align: middle; font-size: 12px; }
+.project-files th { font-weight: 500; font-size: 10px; color: #7f91a3; background: #edf1f6; border-top: 1px solid #dfe6ee; border-bottom: 1px solid #dce3ec; }
+.project-files th:nth-child(2) { width: 80px; }
+.project-files td:nth-child(2) { white-space: nowrap; }
+.project-files th:nth-child(3) { width: 108px; }
+.project-files th:nth-child(4) { width: 144px; }
+.project-files tbody tr:hover { background: #f1f6fb; }
+.pf-file-name { text-align: left; width: 100%; min-width: 0; }
+.pf-file-name > span:not(.pf-enter) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-file-name > svg { color: #6a849b; width: 15px; height: 15px; }
+.pf-folder { color: #6a94b5 !important; fill: #e5f0f8; }
+.pf-enter { display: none; }
+.pf-actions { gap: 4px; }
+.pf-actions .pf-icon { width: 26px; min-height: 27px; border-color: transparent; background: transparent; padding: 5px; }
+.pf-actions .pf-icon:hover { background: #e2edf7; border-color: #c3d6e5; }
+.pf-actions .pf-icon svg { width: 13px; height: 13px; }
+.pf-danger { color: #ae665f; }
+.pf-empty { padding: 25px 12px; font-size: 11px; color: #95a4b2; text-align: center; }
+.pf-notice { padding: 7px 11px; color: #4c8964; background: #f0f7f2; font-size: 11px; flex-wrap: wrap; }
+.pf-error { margin: 0; padding: 9px 11px; color: #ac6257; background: #fcf1ee; font-size: 11px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pf-more { margin: 12px auto; }
+.pf-list-footer { display: flex; justify-content: space-between; gap: 10px; padding: 9px 11px; color: #93a1ae; font-size: 10px; background: #fafbfd; border-top: 1px solid #e1e7ee; margin-top: auto; }
+.pf-modal-backdrop { position: fixed; inset: 0; z-index: 100; background: #17283766; display: flex; justify-content: center; align-items: center; padding: 20px; }
+.pf-modal { background: white; width: 470px; max-width: 100%; border: 1px solid #9aabba; border-radius: 4px; padding: 20px; max-height: 90vh; overflow: auto; box-shadow: 0 15px 50px #1d304b26; }
+.pf-modal .pf-heading { border-bottom: 1px solid #dce3ec; padding-bottom: 12px; }
+.pf-modal .pf-heading h3 { font-size: 14px; }
+.pf-modal p { margin: 14px 0; line-height: 1.9; font-size: 12px; }
+.pf-target { overflow-wrap: anywhere; color: #7c8d9e; background: #f4f7fa; padding: 8px; }
+.pf-modal label { font-size: 12px; }
+.pf-modal input { width: 100%; border: 1px solid #c4d0dc; border-radius: 3px; padding: 9px; margin: 9px 0; font-size: 12px; }
+.pf-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.pf-primary { background: #286fa6; color: #fff; border-color: #286fa6; }
+.pf-primary:hover { background: #215f91; color: #fff; }
+.pf-delete-confirm { background: #ab5e54; color: white; border-color: #ab5e54; }
+.pf-delete-confirm:hover { background: #914d45; color: white; }
+@media (max-width: 1320px) { .pf-browser { grid-template-columns: 152px minmax(0, 1fr); } .project-files th:nth-child(3), .project-files td:nth-child(3) { display: none; } .pf-heading .pf-backend { display: none; } }
+@media (max-width: 1100px) { .pf-tree { display: none; } .pf-browser { grid-template-columns: minmax(0, 1fr); } .project-files > .pf-heading h3 { flex: 1; } .project-files > .pf-heading { gap: 5px; } .project-files > .pf-heading .pf-command { padding: 5px 6px; font-size: 10px; } }
+@media (max-width: 650px) { .project-files > .pf-heading { padding: 8px; } .project-files > .pf-heading h3 { flex-basis: calc(100% - 30px); } .project-files th:nth-child(2), .project-files td:nth-child(2) { display: none; } .project-files th:nth-child(4) { width: 130px; } .project-files th, .project-files td { padding: 10px 7px; } .pf-file-name { gap: 5px; } .project-files { min-height: 340px; } .pf-navigation { padding: 8px; } }

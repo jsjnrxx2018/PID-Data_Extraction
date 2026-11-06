@@ -1,0 +1,87 @@
+name: rag-cli
+
+services:
+  minio:
+    image: quay.io/minio/minio:RELEASE.2025-06-13T11-33-47Z
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - minio_data:/data
+    restart: unless-stopped
+
+  minio-init:
+    image: rag-cli-backend:${APP_VERSION:-1.0.0}
+    build:
+      context: ../..
+      dockerfile: deploy/docker/backend.Dockerfile
+      network: host
+    environment:
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
+      MINIO_BUCKET: ${MINIO_BUCKET:-pid-projects}
+      MINIO_SEED_DIR: /seed
+    volumes:
+      - ./minio-seed:/seed:ro
+    command: ["python", "/app/deploy/seed_minio.py"]
+    depends_on:
+      - minio
+    restart: "no"
+
+  backend:
+    image: rag-cli-backend:${APP_VERSION:-1.0.0}
+    build:
+      context: ../..
+      dockerfile: deploy/docker/backend.Dockerfile
+      network: host
+    environment:
+      CORS_ORIGINS: http://localhost:${APP_PORT:-5173},http://127.0.0.1:${APP_PORT:-5173}
+      STORAGE_BACKEND: minio
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
+      MINIO_BUCKET: ${MINIO_BUCKET:-pid-projects}
+      MINIO_SECURE: "false"
+      PROJECT_STORAGE_ROOT: /app/project_data
+      PROJECT_AUTHORITATIVE_DIRS: ${PROJECT_AUTHORITATIVE_DIRS:-{}}
+    volumes:
+      - backend_uploads:/app/uploads
+      - backend_outputs:/app/outputs
+    depends_on:
+      minio-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/api/health', timeout=5)"]
+      interval: 15s
+      timeout: 8s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+
+  frontend:
+    image: rag-cli-frontend:${APP_VERSION:-1.0.0}
+    build:
+      context: ../..
+      dockerfile: deploy/docker/frontend.Dockerfile
+      network: host
+    ports:
+      - "${APP_PORT:-5173}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -Y off -qO- http://127.0.0.1/ >/dev/null"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  minio_data:
+  backend_uploads:
+  backend_outputs:

@@ -1,0 +1,13 @@
+{
+  "rules": [
+    {"key": "tag_no", "sheet": "Frontpage", "field_cell": "AA46", "value_cell": "AA47"},
+    {"sheet": "DataSheet1数据表", "field_cell": "C6", "value_cell": "M6"},
+    {"sheet": "DataSheet1数据表", "field_cell": "C7", "value_cell": "M7"},
+    {"sheet": "DataSheet1数据表", "field_cell": "C16", "value_cell": "M16"},
+    {"sheet": "DataSheet1数据表", "field_cell": "C17", "value_cell": "M17"},
+    {"sheet": "DataSheet1数据表", "field_cell": "U43", "value_cell": "AE43"},
+    {"sheet": "DataSheet1数据表", "field_cell": "U44", "value_cell": "AE44"},
+    {"sheet": "DataSheet1数据表", "field_cell": "AC56", "value_cell": "AF56"},
+    {"sheet": "List中英文", "field_cell": "Q4", "value_cell": "Q7"}
+  ]
+}

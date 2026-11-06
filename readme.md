@@ -8,6 +8,14 @@
 
 需要在其他电脑直接部署时，使用 [Docker 部署说明](./deploy/docker/README.md)。Docker 方案已包含前端、后端和 MinIO，不需要 Conda、Python 或 Node.js；运行环境只需 Docker Desktop 或 Docker Engine。
 
+## 前端界面
+
+PID 数据处理工作台提供单文件提取、设备清单汇总、项目文件处理和 ZIP 批量提取四个入口。
+
+下图展示项目文件处理页面，可浏览项目文件、选择扫描目录、查看逐文件处理结果，并下载项目 JSON 和设备清单。
+
+![PID 数据处理工作台 — 项目文件处理界面](docs/images/project-processing.png)
+
 ## 跑起来
 
 ```bash

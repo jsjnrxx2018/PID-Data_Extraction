@@ -765,7 +765,7 @@ def _write_equipment_list_from_details(
     workbook = create_output_workbook(template)
     sheet = workbook["Equipment List"]
 
-    thin = Side(style="thin", color="C0C0C0")
+    thin = Side(style="thin", color="000000")
     data_border = Border(left=thin, right=thin, top=thin, bottom=thin)
     data_alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
     start_row = int(mapping.get("start_row", HEADER_ROWS + 1))
@@ -836,7 +836,8 @@ def _write_equipment_list_from_details(
                 from src.equipment_name_translation import bilingual_equipment_name
                 value = bilingual_equipment_name(value)
             cell = sheet.cell(row=row_index, column=column)
-            cell.value = _rich_text(finalize_export_value(value), bold=False, chinese_font="微软雅黑")
+            export_value = "" if column == 21 and (value is None or isinstance(value, str) and not value.strip()) else finalize_export_value(value)
+            cell.value = _rich_text(export_value, bold=False, chinese_font="微软雅黑")
             cell.font = Font(name="微软雅黑", bold=False, size=8)
             cell.border = data_border
             cell.alignment = data_alignment
@@ -845,7 +846,7 @@ def _write_equipment_list_from_details(
                 column_stats[column_text]["filled"] += 1
             elif rule.get("required"):
                 missing_required.append(column_text)
-            row_values[column_text] = finalize_export_value(value)
+            row_values[column_text] = export_value
             field_sources[column_text] = source
         written_rows += 1
         row_reports.append(

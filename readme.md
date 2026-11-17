@@ -18,82 +18,143 @@ PID 数据处理工作台提供单文件提取、设备清单汇总、项目文�
 
 ## 跑起来
 
+先安装 Python 3.11、Node.js 20 和 npm。以下命令在项目根目录执行。
+
+Ubuntu 需要安装 Excel 封面转换、PDF 分页和字体依赖：
+
 ```bash
-# 1. 配置（按需编辑 .env）
-cp .env.example .env
-
-# 2. 装依赖
-pip install -r requirements.txt
-cd frontend && npm install && cd ..
-
-# 3. 启动
-python -m uvicorn src.server:app --host 127.0.0.1 --port 8765   # 终端1
-cd frontend && npm run dev                      # 终端2
+sudo apt-get update
+sudo apt-get install -y libreoffice-calc poppler-utils fonts-noto-cjk fonts-liberation
 ```
 
-打开 **http://localhost:5173**
+Windows、macOS 或新电脑部署可使用前文的 Docker 部署说明。
+
+```bash
+# 1. 首次配置。已有 .env 时保留现有密钥和配置。
+[ -f .env ] || cp .env.example .env
+
+# 2. 在选定的 Python 环境中安装依赖
+python -m pip install -r requirements.txt
+(cd frontend && npm ci)
+
+# 3. 启动后端，在终端 1 执行
+python -m uvicorn src.server:app --host 127.0.0.1 --port 8765
+```
+
+另开终端 2，从项目根目录启动前端：
+
+```bash
+cd frontend
+npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
+```
+
+打开 **http://localhost:5173**。前台运行的服务可在各自终端按 Ctrl+C 停止。
 
 ## 服务器部署
 
-当前服务器部署地址：
+项目目录为 /data/WFD/PID/rag+cli，浏览器访问 **http://10.28.31.56:5173/**。
 
-```text
-http://10.28.31.56:5173/
-```
-
-后端监听 `8765`，前端监听 `5173`。前端通过 Vite 将 `/api` 代理到后端，所以浏览器只需要访问 `5173`。
+后端监听 8765，前端监听 5173，前端通过 Vite 将 /api 请求代理到后端。以下后台运行方式适用于这台 Ubuntu 服务器。
 
 ### 首次安装
 
+以下命令需要系统已经安装 Conda、Node.js 20 和 npm。Conda 路径按服务器实际安装位置调整。
+
 ```bash
 cd '/data/WFD/PID/rag+cli'
-/home/ubuntu/miniconda3/bin/conda create -y -p "$PWD/.conda" python=3.11 pip
+
+sudo apt-get update
+sudo apt-get install -y libreoffice-calc poppler-utils fonts-noto-cjk fonts-liberation
+
+[ -f .env ] || cp .env.example .env
+# 首次创建 .env 后，按实际需要配置存储地址、MinIO 账号和密钥。
+
+# 项目 Python 环境已经存在时，直接安装或更新依赖。
+if [ ! -x "$PWD/.conda/bin/python" ]; then
+  /home/ubuntu/miniconda3/bin/conda create -y -p "$PWD/.conda" python=3.11 pip
+fi
 .conda/bin/python -m pip install -r requirements.txt
-cd frontend
-npm ci
-npm run build
+(cd frontend && npm ci && npm run build)
 ```
 
 ### 启动服务
 
+先确认端口是否已有服务：
+
+```bash
+ss -ltnp '( sport = :8765 or sport = :5173 )'
+```
+
+如有监听进程，先核对其所属项目。重新启动本项目时，先执行下方“停止服务”，再启动。下面的命令分别检查端口占用，端口已占用时跳过启动，并保留原 PID 文件。
+
+直接运行 Python 和 Vite，记录的 $! 对应实际服务进程。日志采用追加方式保存。
+
 ```bash
 cd '/data/WFD/PID/rag+cli'
-mkdir -p logs .deploy uploads
+mkdir -p logs .deploy uploads outputs
 
-nohup bash -lc "cd '/data/WFD/PID/rag+cli' && exec .conda/bin/python -m uvicorn src.server:app --host 0.0.0.0 --port 8765" > logs/backend.log 2>&1 & echo $! > .deploy/backend.pid
+if ss -H -ltn 'sport = :8765' | grep -q .; then
+  echo '8765 端口已占用，请先核对或停止对应服务。'
+else
+  nohup "$PWD/.conda/bin/python" -m uvicorn src.server:app \
+    --host 0.0.0.0 --port 8765 \
+    >> logs/backend.log 2>&1 < /dev/null &
+  echo $! > .deploy/backend.pid
+fi
 
-nohup bash -lc "cd '/data/WFD/PID/rag+cli/frontend' && exec npm run dev -- --host 0.0.0.0 --port 5173 --strictPort" > logs/frontend.log 2>&1 & echo $! > .deploy/frontend.pid
+if ss -H -ltn 'sport = :5173' | grep -q .; then
+  echo '5173 端口已占用，请先核对或停止对应服务。'
+else
+  (
+    cd frontend || exit 1
+    nohup node "$PWD/node_modules/.bin/vite" \
+      --host 0.0.0.0 --port 5173 --strictPort \
+      >> ../logs/frontend.log 2>&1 < /dev/null &
+    echo $! > ../.deploy/frontend.pid
+  )
+fi
 ```
+
+后台命令提交后，还需执行下方检查，确认启动成功。
 
 ### 验证服务
 
 ```bash
-curl -I http://10.28.31.56:5173/
-curl -I http://10.28.31.56:8765/docs
+curl -fsS http://127.0.0.1:8765/api/health
+curl -fsS -o /dev/null -w '前端 HTTP 状态码：%{http_code}\n' http://127.0.0.1:5173/
+ss -ltnp '( sport = :8765 or sport = :5173 )'
 ```
 
-也可以在浏览器打开：
-
-```text
-http://10.28.31.56:5173/
-```
+健康检查应返回成功响应，前端 HTTP 状态码应为 200。浏览器访问 **http://10.28.31.56:5173/**。
 
 ### 查看日志
 
 ```bash
 cd '/data/WFD/PID/rag+cli'
-tail -f logs/backend.log
-tail -f logs/frontend.log
+tail -n 50 logs/backend.log
+tail -n 50 logs/frontend.log
+
+# 同时跟踪两个服务日志，按 Ctrl+C 结束查看。
+tail -f logs/backend.log logs/frontend.log
 ```
 
 ### 停止服务
 
+先查看实际进程，再按完整项目路径关闭。路径中的 + 已按正则表达式要求转义。PID 文件用于查看启动记录；停止命令直接匹配实际服务进程，可处理旧 PID 文件与实际进程不一致的情况。
+
 ```bash
-cd '/data/WFD/PID/rag+cli'
-kill "$(cat .deploy/backend.pid)" 2>/dev/null
-kill "$(cat .deploy/frontend.pid)" 2>/dev/null
-pkill -f "/data/WFD/PID/rag+cli/frontend/node_modules/.bin/vite"
+pgrep -af '^/data/WFD/PID/rag\+cli/\.conda/bin/python -m uvicorn src\.server:app( |$)'
+pgrep -af '^node /data/WFD/PID/rag\+cli/frontend/node_modules/(\.bin/vite|vite/bin/vite\.js)( |$)'
+
+# 发送正常退出信号。
+pkill -TERM -f '^/data/WFD/PID/rag\+cli/\.conda/bin/python -m uvicorn src\.server:app( |$)'
+pkill -TERM -f '^node /data/WFD/PID/rag\+cli/frontend/node_modules/(\.bin/vite|vite/bin/vite\.js)( |$)'
+
+# 检查端口。只显示表头时，表示两个端口均已停止监听。
+ss -ltnp '( sport = :8765 or sport = :5173 )'
 ```
+
+正常退出可能需要几秒。若仍有监听进程，重新查看实际进程和日志。没有匹配进程时，pgrep 或 pkill 返回状态码 1，表示对应服务已停止。
 
 ### 当前导航与接口
 
@@ -110,7 +171,6 @@ cd '/data/WFD/PID/rag+cli'
 ```
 
 该测试会批量检查 `test_data_cleared/` 下 Excel 源文件与系统提取 JSON 的关键数据是否一致，包括文件信息、位号/PID 配对和旧坐标提取记录。
-
 
 ### Equipment List 自动汇总
 
@@ -446,13 +506,13 @@ test_data_cleared/
 
 ## 怎么用
 
-| 你说               | 系统做                                           |
-| ------------------ | ------------------------------------------------ |
-| 点 📎 上传 Excel   | 文件传到后台                                     |
-| 选择一个 Excel      | 本地规则提取统一结构 JSON                        |
-| 选择多个 Excel      | 生成 Equipment List 和汇总 JSON                  |
-| 选择项目并扫描      | 按项目生成 cleaned、json、outputs 结果           |
-| 选择 ZIP             | 递归提取其中的 Excel 并导出 JSON ZIP              |
+| 你说             | 系统做                                 |
+| ---------------- | -------------------------------------- |
+| 点 📎 上传 Excel | 文件传到后台                           |
+| 选择一个 Excel   | 本地规则提取统一结构 JSON              |
+| 选择多个 Excel   | 生成 Equipment List 和汇总 JSON        |
+| 选择项目并扫描   | 按项目生成 cleaned、json、outputs 结果 |
+| 选择 ZIP         | 递归提取其中的 Excel 并导出 JSON ZIP   |
 
 ## 提取结果与 JSON 下载
 
@@ -492,7 +552,6 @@ test_data_cleared/
 - 缺失字段留空；保留现有公共参数兜底规则，不从相邻设备行借值。数据表/图纸文件号表头中的换行会归一化，优先使用设备明细中的文件号。
 - 项目级流程通过 PID 明细筛选后才保存 cleaned 和逐文件 JSON，汇总使用同一份解析数据与映射。普通 Equipment List 入口仍保留历史 DATASHEET 兜底，未在此次改动中统一成项目级筛选；两者不能宣称资格判断完全相同。
 - 回归测试：`python -m pytest tests/test_header_variants.py tests/test_multiline_detail_headers.py tests/test_document_name_extraction.py -q`。参数表的合并范围用生成的测试工作簿验证；用户粘贴的 Markdown 不保留合并范围，仍需对应原文件验收。
-
 - **Excel 提取**：按标签识别通用阀门字段；`Tag No./位号` 与 `PID No./PID号` 在同表同行直接配对，完全使用本地规则。
 - **结果汇总**：单文件、批量 JSON、Equipment List 和项目级处理复用同一套字段映射与校验逻辑。
 
@@ -524,16 +583,16 @@ test_data_cleared/
 
 接口前缀：`/api/projects/{project_id}/files`，所有 `path`、`prefix` 都相对于当前项目，不能指定其他 bucket 或使用 `..`、绝对路径、符号链接越界。
 
-| 方法及路径 | 参数 | 用途 |
-| --- | --- | --- |
-| `GET /files` | `prefix`、`search`、`cursor`、`limit`（默认 100，最大 200） | 列表，返回 `items`、`next_cursor`、`storage_backend` |
-| `POST /files` | 查询 `prefix`；multipart `files` | 批量上传，返回 `uploaded`、`failed`、`results`；部分失败也返回 200，必须检查结果 |
-| `POST /files/folders` | JSON `{"path":"Data Sheet/阀门"}` | 创建文件夹 |
-| `GET /files/download` | `path` | 流式附件下载；不存在返回 404 |
-| `PUT /files` | 查询 `path`、`etag`；multipart `file` | 替换原文件 |
-| `PATCH /files` | JSON `path`、`new_name`、`etag` | 同目录重命名，不能改变扩展名或覆盖已存在文件 |
-| `DELETE /files` | `path`、`etag` | 删除单文件 |
-| `GET /api/storage/projects` | 无 | 列出 `pid-projects` 根目录下的项目目录 |
+| 方法及路径                    | 参数                                                                | 用途                                                                                   |
+| ----------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `GET /files`                | `prefix`、`search`、`cursor`、`limit`（默认 100，最大 200） | 列表，返回 `items`、`next_cursor`、`storage_backend`                             |
+| `POST /files`               | 查询 `prefix`；multipart `files`                                | 批量上传，返回 `uploaded`、`failed`、`results`；部分失败也返回 200，必须检查结果 |
+| `POST /files/folders`       | JSON `{"path":"Data Sheet/阀门"}`                                 | 创建文件夹                                                                             |
+| `GET /files/download`       | `path`                                                            | 流式附件下载；不存在返回 404                                                           |
+| `PUT /files`                | 查询 `path`、`etag`；multipart `file`                         | 替换原文件                                                                             |
+| `PATCH /files`              | JSON `path`、`new_name`、`etag`                               | 同目录重命名，不能改变扩展名或覆盖已存在文件                                           |
+| `DELETE /files`             | `path`、`etag`                                                  | 删除单文件                                                                             |
+| `GET /api/storage/projects` | 无                                                                  | 列出 `pid-projects` 根目录下的项目目录                                               |
 
 `etag` 从文件列表取得。替换、重命名、删除时版本不一致返回 409，刷新后重新确认。所有操作仅在当前项目名前缀内执行。本地存储模式同样支持这些文件管理接口；自动扫描仍依赖 MinIO。
 
@@ -556,6 +615,7 @@ npm run build
 发送整个项目目录即可。`.env` 仅保存部署和 MinIO 配置，仍建议按接收方环境单独配置。`uploads/`、`frontend/node_modules/` 都会在运行时自动生成。
 
 本项目已固定使用国内镜像：Python 通过清华 PyPI，npm 通过 npmmirror。macOS 用户可双击 `启动.command`；首次启动会自动安装依赖并打开网页。
+
 # Excel 关键词搜索
 
 项目根目录提供独立的 `excel_search.py`，用于递归搜索本地项目目录中的 `.xls`、`.xlsx`、`.xlsm` 文件。关键词文件每行填写一个编号或关键词：
@@ -567,4 +627,3 @@ npm run build
 ```
 
 输出包含命中的 Excel 文件、Sheet 名称、单元格位置、单元格内容，以及未找到的关键词汇总。该脚本只扫描服务器本地目录，不直接扫描 MinIO 对象；MinIO 文件需先下载到本地目录。
-

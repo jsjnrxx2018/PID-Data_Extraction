@@ -29,6 +29,28 @@ def _converted_cover(path, modified, size):
             raise RuntimeError('Failed to convert Equipment List cover: ' + result.stderr[-1000:])
         return converted.read_bytes()
 
+def normalize_footer_line_breaks(path):
+    """Write footer line breaks in a form Excel, WPS and LibreOffice accept."""
+    import re
+    import zipfile
+    path = Path(path)
+    temporary = path.with_suffix(path.suffix + '.footer.tmp')
+    try:
+        with zipfile.ZipFile(path) as source, zipfile.ZipFile(temporary, 'w') as target:
+            for entry in source.infolist():
+                data = source.read(entry.filename)
+                if entry.filename.startswith('xl/worksheets/') and entry.filename.endswith('.xml'):
+                    data = re.sub(
+                        rb'(<oddFooter>)(.*?)(</oddFooter>)',
+                        lambda match: match[1] + match[2].replace(b'_x000a_', b'&#10;') + match[3],
+                        data, flags=re.S,
+                    )
+                target.writestr(entry, data)
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
 def create_workbook_with_cover():
     from openpyxl import load_workbook
     stat = COVER_PATH.stat()
@@ -71,10 +93,23 @@ def configure_print_and_fill_pages(workbook):
     for row in range(1, summary.max_row + 1):
         cell = summary.cell(row, 21)
         border = copy(cell.border)
-        border.right = Side(style='thin', color='000000') if row <= 3 else copy(cell.border.left)
+        border.right = Side(style='thin', color='000000')
         cell.border = border
     summary.sheet_view.showGridLines = False
     summary.print_title_rows = '1:3'
+    # Summary numbering continues after the single-page cover.
+    summary.page_setup.firstPageNumber = 2
+    summary.page_setup.useFirstPageNumber = True
+    summary.HeaderFooter.differentOddEven = False
+    summary.HeaderFooter.differentFirst = False
+    summary.oddFooter.left.text = 'Doc NO:\nDoc Name: Equipment List'
+    summary.oddFooter.right.text = 'Rev:\nPage &P of &N'
+    for footer in (summary.oddFooter.left, summary.oddFooter.right):
+        footer.font = 'Arial'
+        footer.size = 8
+        footer.color = '000000'
+    summary.page_margins.footer = 0.2
+    summary.page_margins.bottom = max(summary.page_margins.bottom or 0, 0.5)
     executable = shutil.which('libreoffice') or shutil.which('soffice')
     pdfinfo = shutil.which('pdfinfo')
     if not executable or not pdfinfo:
@@ -96,6 +131,7 @@ def configure_print_and_fill_pages(workbook):
         folder = Path(directory)
         source = folder / 'summary.xlsx'
         printing.save(source)
+        normalize_footer_line_breaks(source)
         # Freeze the print engine's computed wrapped row heights in the delivered
         # workbook so clients do not independently auto-fit into different pages.
         layout_folder = folder / 'layout'
@@ -116,6 +152,7 @@ def configure_print_and_fill_pages(workbook):
             printing['Equipment List'].row_dimensions[row].height = height
         layout.close()
         printing.save(source)
+        normalize_footer_line_breaks(source)
         process = subprocess.run(
             [executable, '-env:UserInstallation=' + (folder / 'profile').as_uri(),
              '--headless', '--convert-to', 'pdf', '--outdir', str(folder), str(source)],
@@ -131,6 +168,7 @@ def configure_print_and_fill_pages(workbook):
         pages = int(match.group(1))
     # Persist the measured page grid so WPS cannot add an automatic sixth page.
     summary.page_setup.fitToHeight = pages
+    summary.oddFooter.right.text = f'Rev:\nPage &P of {pages + 1}'
     cover = workbook['Equipment List封面页']
     for row in cover:
         for cell in row:
@@ -146,6 +184,7 @@ def configure_print_and_fill_pages(workbook):
 
 def restore_cover_textboxes(output_path):
     """Restore XLS-converted text drawings that openpyxl cannot round-trip."""
+    normalize_footer_line_breaks(output_path)
     import zipfile
     import xml.etree.ElementTree as ET
     import posixpath

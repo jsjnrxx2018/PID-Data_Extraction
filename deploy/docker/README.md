@@ -1,70 +1,39 @@
-# Docker 离线部署包
+# Docker 部署
 
-这个部署包包含 React 前端、FastAPI 后端、MinIO、三套 Docker 镜像，以及打包时导出的 `pid-projects` 数据。目标电脑不需要 Conda、Python 或 Node.js，也不需要大模型 API Key。
+本目录提供前端、后端、MinIO 和本地小模型的 Docker Compose 配置。仓库中的 Compose 文件用于从源码构建；离线镜像包和目标服务器配置包是单独生成的发布文件。镜像包只含镜像，不含 MinIO 业务数据。
 
-## 环境要求
+## 从源码启动
 
-- Windows 10/11：Docker Desktop，并启用 Linux containers
-- Linux：Docker Engine 24+ 和 Docker Compose v2
-- x86_64/AMD64 处理器
-- 建议至少 8 GB 内存和 8 GB 可用磁盘
-
-## 首次启动
-
-1. 解压整个目录，不要只复制其中的脚本。
-2. 复制 `docker.env.example` 为 `docker.env`。
-3. 修改 `MINIO_ROOT_PASSWORD`。
-4. Windows 双击 `start.bat`；Linux 执行 `./start.sh`。
-
-启动脚本会在本机没有应用镜像时自动导入 `images/rag-cli-images.tar.gz`。首次导入通常需要几分钟。
-
-默认地址：
-
-- 应用：http://localhost:5173
-- MinIO API：http://localhost:9000
-- MinIO 管理界面：http://localhost:9001
-
-端口被占用时，修改 `docker.env` 中的 `APP_PORT`、`MINIO_API_PORT` 和 `MINIO_CONSOLE_PORT`。
-
-## 启停与日志
-
-Windows：
-
-```bat
-start.bat
-stop.bat
-docker compose --env-file docker.env -f compose.yaml logs -f
-```
-
-双击 `start.bat` 后窗口会保持打开并显示进度。若启动失败，窗口会停留在错误信息处；常见原因是 Docker Desktop 尚未显示 Engine running、部署包没有完整解压，或 `docker.env` 中的端口已被占用。也可以在该目录打开 PowerShell 执行 `start.bat`，方便复制错误信息。
-
-Linux：
+需要 Docker Engine、Docker Compose v2 和 x86_64 主机。首次部署先复制环境模板并修改 MinIO 管理密码：
 
 ```bash
-./start.sh
-./stop.sh
-docker compose --env-file docker.env -f compose.yaml logs -f
+cp deploy/docker/docker.env.example deploy/docker/docker.env
+# 编辑 deploy/docker/docker.env，设置 MINIO_ROOT_PASSWORD
 ```
 
-`stop` 只停止容器，数据会保留。不要执行 `docker compose down -v`，该命令会删除 MinIO 和应用数据卷。
-
-## 数据导入和持久化
-
-`minio-seed/` 的目录结构就是 bucket 中的对象结构。首次启动会创建 `MINIO_BUCKET`，再导入该目录的文件；目标位置存在同路径、同大小对象时会跳过。导入完成后，数据保存在 Docker volume `rag-cli_minio_data` 中。
-
-此交付包包含打包时的现有 MinIO 数据快照。以后新增到源服务器的数据不会自动同步。
-
-备份数据卷：
+有 NVIDIA GPU 且要启用小模型兜底时，目标机还需要 NVIDIA 驱动和 NVIDIA Container Toolkit，并确保 Docker 可访问 GPU。模型权重已打入模型镜像。运行：
 
 ```bash
-docker run --rm -v rag-cli_minio_data:/data -v "$PWD":/backup alpine \
-  tar czf /backup/minio-data-backup.tar.gz -C /data .
+./deploy/docker/start.sh
 ```
 
-## 运行依赖
+启动脚本在存在 `compose.model.yaml` 时会一并启动模型服务。前端默认端口为 5173，MinIO API 和控制台默认端口为 9000、9001。服务日志可用下列命令查看：
 
-Excel 解析使用项目内的本地规则和 MinIO 存储，不依赖大模型、PyTorch、Hugging Face 模型或外部 API Key。目标服务器只需要 Docker Engine 和 Docker Compose。
+```bash
+docker compose --env-file deploy/docker/docker.env \
+  -f deploy/docker/compose.yaml \
+  -f deploy/docker/compose.model.yaml logs -f
+```
 
-## 更新
+模型容器只在宿主机的 127.0.0.1:18088 监听；后端通过 Compose 网络中的 `model:18088` 访问。`MODEL_GPU_DEVICE` 选择 GPU。无需模型时，仅启动 `compose.yaml`，并确保后端 `MODEL_FALLBACK_ENABLED=false`。
 
-更新包时，先运行停止脚本，再用新包导入镜像并启动。只要 Compose 项目名仍为 `rag-cli`，原有数据卷会继续使用。升级前建议备份 MinIO 数据卷。
+## 部署到另一台 Ubuntu 服务器
+
+离线发布文件位于源服务器项目的 `release/` 目录：
+
+- `rag-cli-images-20261128.tar.gz`：约 3.9 GB，含后端、前端、小模型和 MinIO 四个镜像。
+- `rag-cli-ubuntu-deploy-20261130.tar.gz`：Compose 文件、环境模板和启动/停止脚本，端口默认是前端 9002、MinIO API 19000、控制台 19001。
+
+将两个文件放在目标服务器同一个 release 目录，解压配置包并运行其中的 `deploy.sh`。首次运行生成 `docker.env` 后，设置强密码和适合目标机的 `MODEL_GPU_DEVICE`，再运行脚本。Ubuntu 目标机需预先安装 Docker Compose v2、NVIDIA 驱动及 NVIDIA Container Toolkit。校验 NVIDIA 运行时后再启动服务。
+
+MinIO 首次启动会创建空 bucket。镜像和配置包不含源服务器的 MinIO 业务数据；如需保留已有文件，需单独备份、复制并导入。Compose 数据卷会持久保存目标机上传和生成的内容；不要运行 `docker compose down -v`，该命令会删除数据卷。

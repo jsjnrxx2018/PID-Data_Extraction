@@ -57,6 +57,32 @@ def _load_json_entries(path: Path) -> list[dict[str, Any]]:
     return [entry for entry in data if isinstance(entry, dict)]
 
 
+@lru_cache(maxsize=8)
+def _company_brand_aliases(path: Path, modified_ns: int, size: int) -> dict[str, str]:
+    candidates: dict[str, set[str]] = {}
+    for entry in _load_json_entries(path):
+        standard = _standard_name(entry)
+        if not standard:
+            continue
+        for alias in _aliases_for_entry(entry):
+            key = _norm(alias)
+            if key:
+                candidates.setdefault(key, set()).add(standard)
+    return {key: next(iter(names)) for key, names in candidates.items() if len(names) == 1}
+
+
+def match_company_brand_exact(value: Any, path: Path = DEFAULT_BRAND_JSON) -> str | None:
+    """Return a unique company JSON alias match without consulting other dictionaries."""
+    key = _norm(value)
+    if not key:
+        return None
+    try:
+        stat = path.stat()
+        return _company_brand_aliases(path, stat.st_mtime_ns, stat.st_size).get(key)
+    except (OSError, ValueError):
+        return None
+
+
 def _load_alias_lines(path: Path) -> list[str]:
     if not path.exists():
         return []

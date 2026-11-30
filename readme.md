@@ -2,11 +2,37 @@
 
 上传 Excel → 按本地规则提取 JSON → 汇总 Equipment List
 
-面向非技术人员的完整说明见：[技术说明文档](./技术说明文档.md)。
+面向非技术人员的完整说明见：[技术说明文档](./docs/技术说明文档.md)。
 
 代码职责、开发依赖和回归检查见：[代码结构与维护](./docs/代码结构与维护.md)。
 
-需要在其他电脑直接部署时，使用 [Docker 部署说明](./deploy/docker/README.md)。Docker 方案已包含前端、后端和 MinIO，不需要 Conda、Python 或 Node.js；运行环境只需 Docker Desktop 或 Docker Engine。
+需要在其他电脑直接部署时，使用 [Docker 部署说明](./deploy/docker/README.md)。规则提取可使用 Docker Compose；若启用本地小模型兜底，还需要 NVIDIA GPU、驱动和 NVIDIA Container Toolkit。
+
+## 小模型兜底部署
+
+**安装项目依赖时不会自动下载模型权重。** `pip install -r requirements.txt` 只安装 Python 依赖。启动脚本从本机 `models/` 目录读取并校验权重，缺少权重时会报错。启用兜底前，请先按下列步骤复制或手动下载模型。
+
+规则解析可以独立运行。只使用规则提取时，在 `.env` 中设置 `MODEL_FALLBACK_ENABLED=false`。
+
+启用兜底后，后端先执行 Excel 解析规则，再让本地模型为缺失的设备清单字段定位原表单元格。通过校验的值会随 JSON 和设备清单 Excel 导出。
+
+1. 源码包包含启动脚本和模型元数据。将服务器上的 `/data/WFD/PID/rag+cli/models/Qwen3-4B-Instruct-2507-Q4_K_M.gguf`（约 2.33 GiB）复制到新电脑的 `models/` 目录。也可以从 Hugging Face 仓库 `unsloth/Qwen3-4B-Instruct-2507-GGUF` 下载同一版本，固定提交号和 SHA-256 见 [模型元数据](./models/model_metadata.json)。
+2. 在有 NVIDIA GPU 的 Linux 主机准备与启动脚本匹配的 `llama.cpp` b12359 和 CUDA 12.8 运行库。将 `llama-server` 放在 `runtime/llama-cpp/llama-b12359/`，将 CUDA 运行库放在 `runtime/llama-cpp/cudart-llama-b12359-bin-ubuntu-cuda-12.8-x64/`。在项目根目录执行 `python scripts/start_model_fallback.py --gpu 0`，按实际显卡编号调整 `--gpu`。脚本会校验权重并等待模型服务就绪。
+3. 在 `.env` 中设置 `MODEL_FALLBACK_ENABLED=true` 和 `MODEL_FALLBACK_URL=http://127.0.0.1:18088`，再启动或重启同一主机上的后端。可访问 `http://127.0.0.1:18088/health` 检查模型服务。
+
+### Docker 中启用小模型兜底
+
+Docker 部署可通过 `deploy/docker/compose.model.yaml` 一并启动 `rag-cli-model` 容器。模型和权重已打入模型镜像，后端在 Compose 网络内访问 `http://model:18088`；宿主机的 `18088` 仅绑定到本机。目标机需先安装 NVIDIA 驱动和 NVIDIA Container Toolkit，并确认 Docker 能访问 GPU。`deploy/docker/docker.env` 中的 `MODEL_GPU_DEVICE` 用于选择 GPU，`MODEL_FALLBACK_ENABLED` 控制后端是否调用模型。
+
+从源码目录启动 GPU 版本：
+
+```bash
+docker compose --env-file deploy/docker/docker.env \
+  -f deploy/docker/compose.yaml \
+  -f deploy/docker/compose.model.yaml up -d --build
+```
+
+不使用小模型时，只启动 `compose.yaml`，并将 `MODEL_FALLBACK_ENABLED=false`。本地 Python 部署仍可按前面的步骤单独运行 `scripts/start_model_fallback.py`。
 
 ## 前端界面
 
@@ -16,7 +42,7 @@ PID 数据处理工作台提供单文件提取、设备清单汇总、项目文�
 
 ![PID 数据处理工作台 — 项目文件处理界面](docs/images/project-processing.png)
 
-## 跑起来
+## 首次安装与配置
 
 先安装 Python 3.11、Node.js 20 和 npm。以下命令在项目根目录执行。
 
@@ -29,15 +55,55 @@ sudo apt-get install -y libreoffice-calc poppler-utils fonts-noto-cjk fonts-libe
 
 Windows、macOS 或新电脑部署可使用前文的 Docker 部署说明。
 
-```bash
-# 1. 首次配置。已有 .env 时保留现有密钥和配置。
-[ -f .env ] || cp .env.example .env
+### 1. 安装依赖
 
-# 2. 在选定的 Python 环境中安装依赖
+在选定的 Python 环境中执行以下命令。安装依赖不会下载模型权重。
+
+```bash
 python -m pip install -r requirements.txt
 (cd frontend && npm ci)
+```
 
-# 3. 启动后端，在终端 1 执行
+### 2. 配置 `.env`
+
+交付包已带 `.env`。从源码仓库安装且没有 `.env` 时，在项目根目录执行 `cp .env.example .env`。随后编辑项目根目录的 `.env`，直接修改已有配置项，避免同名配置重复。
+
+- **使用本地项目目录**时，设置 `STORAGE_BACKEND=local` 和 `PROJECT_STORAGE_ROOT=project_data`。
+- **使用 MinIO 项目仓库**时，设置 `STORAGE_BACKEND=minio`、`MINIO_BUCKET=pid-projects`，并填写目标 MinIO 的 `MINIO_ENDPOINT`、`MINIO_ACCESS_KEY` 和 `MINIO_SECRET_KEY`。`MINIO_ENDPOINT` 填对象存储 API 的 `主机:端口`，例如 `127.0.0.1:9000`。HTTP 使用 `MINIO_SECURE=false`，HTTPS 使用 `MINIO_SECURE=true`。换电脑时先确认原交付包中的 MinIO 地址在新环境仍可访问。
+
+### 3. 选择是否启用模型兜底
+
+**只用规则提取**时，在 `.env` 中设置 `MODEL_FALLBACK_ENABLED=false`，然后直接启动应用。
+
+**要启用模型兜底**时，先将 `Qwen3-4B-Instruct-2507-Q4_K_M.gguf` 放入项目的 `models/` 目录。新电脑可以连接原服务器时，在项目根目录执行以下命令，也可按 [小模型兜底部署](#小模型兜底部署) 手动下载同一版本。
+
+```bash
+mkdir -p models
+scp 'ubuntu@10.28.31.56:/data/WFD/PID/rag+cli/models/Qwen3-4B-Instruct-2507-Q4_K_M.gguf' models/
+```
+
+准备 [小模型兜底部署](#小模型兜底部署) 中列出的 llama.cpp 和 CUDA 运行库后，按以下示例启动同机模型服务。`--gpu 0` 按实际显卡编号调整。
+
+```bash
+python scripts/start_model_fallback.py --gpu 0
+curl --fail http://127.0.0.1:18088/health
+```
+
+模型服务健康检查通过后，在 `.env` 中填写以下配置。
+
+```dotenv
+MODEL_FALLBACK_ENABLED=true
+MODEL_FALLBACK_URL=http://127.0.0.1:18088
+MODEL_FALLBACK_MODEL=qwen3-4b-instruct-2507-q4km-a06e946
+```
+
+以上地址适用于应用后端和模型服务同机运行。模型部署在另一台主机时，将 `MODEL_FALLBACK_URL` 改为应用后端可以访问的模型服务地址，并使用该服务注册的模型名。
+
+### 4. 启动应用
+
+在终端 1 的项目根目录启动后端。
+
+```bash
 python -m uvicorn src.server:app --host 127.0.0.1 --port 8765
 ```
 
@@ -67,7 +133,6 @@ sudo apt-get update
 sudo apt-get install -y libreoffice-calc poppler-utils fonts-noto-cjk fonts-liberation
 
 [ -f .env ] || cp .env.example .env
-# 首次创建 .env 后，按实际需要配置存储地址、MinIO 账号和密钥。
 
 # 项目 Python 环境已经存在时，直接安装或更新依赖。
 if [ ! -x "$PWD/.conda/bin/python" ]; then
@@ -76,6 +141,8 @@ fi
 .conda/bin/python -m pip install -r requirements.txt
 (cd frontend && npm ci && npm run build)
 ```
+
+启动前，按 [配置 `.env`](#2-配置-env) 设置项目文件存储，并按 [选择是否启用模型兜底](#3-选择是否启用模型兜底) 配置模型。在这台服务器上，可用 `.conda/bin/python` 执行模型启动命令。
 
 ### 启动服务
 

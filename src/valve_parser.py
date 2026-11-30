@@ -219,6 +219,8 @@ def _score_field(field: str, label: Cell) -> int:
         return 100 if "design temperature" in text or "设计温度" in text else 0
     if field == "设计压力":
         return 100 if "design pressure" in text or "设计压力" in text else 0
+    if field in {"供应商", "型号"} and re.search(r"\b(?:motor|actuator|positioner|gear\s*box|gear\s*reducer)\b|电机|执行器|定位器|减速机", text):
+        return 0
     if field == "供应商":
         if "供应商" in text or "制造商" in text:
             return 100

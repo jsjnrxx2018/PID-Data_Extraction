@@ -44,6 +44,6 @@ Thumbs.db
 *.codex_tmp
 data/
 /密码.md
-
-# Local source archives
-/rag-cli-source-*.zip
+models/*
+!models/model_metadata.json
+runtime/

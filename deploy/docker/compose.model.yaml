@@ -1,0 +1,29 @@
+services:
+  model:
+    image: rag-cli-model:${APP_VERSION:-1.0.0}
+    build:
+      context: ../..
+      dockerfile: deploy/docker/model.Dockerfile
+      network: host
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["${MODEL_GPU_DEVICE:-0}"]
+              capabilities: [gpu]
+    ports:
+      - "127.0.0.1:${MODEL_PORT:-18088}:18088"
+    restart: unless-stopped
+
+  backend:
+    environment:
+      MODEL_FALLBACK_ENABLED: ${MODEL_FALLBACK_ENABLED:-true}
+      MODEL_FALLBACK_URL: http://model:18088
+      MODEL_FALLBACK_MODEL: ${MODEL_FALLBACK_MODEL:-qwen3-4b-instruct-2507-q4km-a06e946}
+      MODEL_FALLBACK_TIMEOUT: ${MODEL_FALLBACK_TIMEOUT:-30}
+      MODEL_FALLBACK_FILE_TIMEOUT: ${MODEL_FALLBACK_FILE_TIMEOUT:-120}
+      MODEL_FALLBACK_MAX_REQUESTS: ${MODEL_FALLBACK_MAX_REQUESTS:-24}
+    depends_on:
+      model:
+        condition: service_started

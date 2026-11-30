@@ -101,7 +101,8 @@ def test_equipment_list_export_creates_downloadable_summary_json(tmp_path: Path,
         },
     )
 
-    def write_xlsx(paths, _template, output_path, _mapping):
+    def write_xlsx(paths, _template, output_path, _mapping, *, extract_workbook):
+        assert extract_workbook(paths[0])["source_file"] == paths[0].name
         output_path.parent.mkdir(parents=True, exist_ok=True)
         output_path.write_bytes(b"PK-test-xlsx")
         return SimpleNamespace(

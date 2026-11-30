@@ -1,0 +1,14 @@
+{
+  "repo": "unsloth/Qwen3-4B-Instruct-2507-GGUF",
+  "revision": "a06e946bb6b655725eafa393f4a9745d460374c9",
+  "file": {
+    "rfilename": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+    "blobId": "681d7d0d2c24530e22ca6c3f2ef14fbe254f17ae",
+    "size": 2497281120,
+    "lfs": {
+      "sha256": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+      "size": 2497281120,
+      "pointerSize": 135
+    }
+  }
+}

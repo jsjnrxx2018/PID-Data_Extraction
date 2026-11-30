@@ -425,6 +425,9 @@ def resolve_value_with_source(rule: dict[str, Any], context: dict[str, Any], seq
             elif column in (14, 16):
                 default = normalize_temperature_value(default)
             return default, "default"
+    candidate = (context.get("detail", {}).get("_model_fallback_columns") or {}).get(str(column))
+    if candidate and candidate.get("value") not in (None, "") and not is_invalid_column_value(column, candidate["value"]):
+        return candidate["value"], candidate["source"]
     return None, None
 
 
@@ -688,11 +691,11 @@ def extract_datasheet_detail(path: Path) -> tuple[dict[str, Any], dict[str, Any]
     return extracted, detail
 
 
-def extract_details_for_path(path: Path) -> tuple[list[tuple[Path, dict[str, Any], dict[str, Any]]], str | None]:
+def extract_details_for_path(path: Path, *, extract_workbook=None) -> tuple[list[tuple[Path, dict[str, Any], dict[str, Any]]], str | None]:
     from src import server
 
     try:
-        extracted = server.extract_excel(path)
+        extracted = (extract_workbook or server.extract_excel)(path)
     except Exception as error:
         fallback = extract_datasheet_detail(path)
         if fallback is None:
@@ -720,6 +723,8 @@ def is_deleted_source_file(path: Path) -> bool:
 
 def collect_extracted_details_from_paths(
     paths: Iterable[Path],
+    *,
+    extract_workbook=None,
 ) -> tuple[list[Path], list[tuple[Path, dict[str, Any], dict[str, Any]]], list[dict[str, str]], list[dict[str, str]]]:
     excel_paths = sorted((Path(path) for path in paths if Path(path).suffix.lower() in EXCEL_SUFFIXES), key=lambda item: item.name)
     detail_rows: list[tuple[Path, dict[str, Any], dict[str, Any]]] = []
@@ -733,7 +738,10 @@ def collect_extracted_details_from_paths(
                 "reason": "文件名标记为删除",
             })
             continue
-        rows, error = extract_details_for_path(path)
+        if extract_workbook is None:
+            rows, error = extract_details_for_path(path)
+        else:
+            rows, error = extract_details_for_path(path, extract_workbook=extract_workbook)
         if error:
             failed_files.append({"source_file": clean_source_file_name(path.name), "path": str(path), "error": error})
         detail_rows.extend(rows)
@@ -920,11 +928,15 @@ def write_equipment_list_from_files(
     template_path: Path = DEFAULT_TEMPLATE,
     output_path: Path = DEFAULT_OUTPUT,
     mapping_path: Path = DEFAULT_MAPPING,
+    *,
+    extract_workbook=None,
 ) -> WriteSummary:
     template_path = Path(template_path)
     output_path = Path(output_path)
     mapping_path = Path(mapping_path)
-    processed_paths, detail_rows, failed_files, excluded_files = collect_extracted_details_from_paths(source_files)
+    processed_paths, detail_rows, failed_files, excluded_files = collect_extracted_details_from_paths(
+        source_files, extract_workbook=extract_workbook,
+    )
     return _write_equipment_list_from_details(
         detail_rows, template_path, output_path, mapping_path, processed_paths, failed_files, excluded_files=excluded_files
     )

@@ -77,7 +77,9 @@ def extract_excel(path: Path) -> dict:
         legacy = {"source_file": path.name, "record_count": 0, "records": []}
     extracted = build_compatible_extraction(structured, legacy)
     from src.equipment_list_writer import ensure_equipment_detail_fields
-    return ensure_equipment_detail_fields(extracted)
+    extracted = ensure_equipment_detail_fields(extracted)
+    from src.model_fallback import supplement_missing_fields
+    return supplement_missing_fields(path, extracted)
 
 
 # ── 输出与项目存储 ────────────────────────────────
@@ -402,7 +404,9 @@ def _create_batch_json_export(source_root: Path, output_zip: Path, batch_id: str
     return report
 
 
-def _create_equipment_json_export(source_paths: list[Path], output_path: Path) -> dict[str, Any]:
+def _create_equipment_json_export(
+    source_paths: list[Path], output_path: Path, *, extract_workbook=None,
+) -> dict[str, Any]:
     excel_suffixes = {".xls", ".xlsx", ".xlsm"}
     failures: list[dict[str, Any]] = []
     successful_extractions: list[tuple[str, dict[str, Any]]] = []
@@ -411,7 +415,7 @@ def _create_equipment_json_export(source_paths: list[Path], output_path: Path) -
             failures.append({"source_file": excel_path.name, "error": f"不支持 {excel_path.suffix.lower()}"})
             continue
         try:
-            extracted = extract_excel(excel_path)
+            extracted = (extract_workbook or extract_excel)(excel_path)
         except Exception as error:
             failures.append({"source_file": excel_path.name, "error": str(error)})
             continue
@@ -1156,7 +1160,23 @@ async def export_equipment_list(files: list[UploadFile] | None = File(None)):
     def generate() -> None:
         from src.equipment_list_writer import DEFAULT_MAPPING, DEFAULT_TEMPLATE, write_equipment_list_from_files
 
-        result = write_equipment_list_from_files(saved_paths, DEFAULT_TEMPLATE, output_path, DEFAULT_MAPPING)
+        extractions: dict[Path, dict[str, Any]] = {}
+        errors: dict[Path, Exception] = {}
+
+        def extract_once(path: Path) -> dict[str, Any]:
+            if path in errors:
+                raise errors[path]
+            if path not in extractions:
+                try:
+                    extractions[path] = extract_excel(path)
+                except Exception as error:
+                    errors[path] = error
+                    raise
+            return extractions[path]
+
+        result = write_equipment_list_from_files(
+            saved_paths, DEFAULT_TEMPLATE, output_path, DEFAULT_MAPPING, extract_workbook=extract_once,
+        )
         report = result.report
         summary["source_files"] = result.source_files
         summary["written_rows"] = result.written_rows
@@ -1167,7 +1187,7 @@ async def export_equipment_list(files: list[UploadFile] | None = File(None)):
             "excluded_files": report.get("excluded_files", []),
             "column_fill_rates": report.get("column_fill_rates", {}),
         }
-        _create_equipment_json_export(saved_paths, json_output_path)
+        _create_equipment_json_export(saved_paths, json_output_path, extract_workbook=extract_once)
 
     try:
         await run_in_threadpool(generate)

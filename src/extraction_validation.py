@@ -89,6 +89,10 @@ def _pressure_unit_info(value):
         return Decimal("0.1"), PRESSURE_OUTPUT_UNIT
     if unit.startswith("psi"):
         return Decimal("0.006894757293168"), PRESSURE_OUTPUT_UNIT
+    if unit.startswith("kpa"):
+        return Decimal("0.001"), PRESSURE_OUTPUT_UNIT
+    if unit.startswith("pa"):
+        return Decimal("0.000001"), PRESSURE_OUTPUT_UNIT
     return Decimal("1"), PRESSURE_OUTPUT_UNIT
 
 
@@ -113,7 +117,7 @@ def _format_decimal(value: Decimal) -> str:
 def normalize_pressure_value(value, unit=None):
     """Convert pressure values to unitless MPa values.
 
-    bar/barg/psi values are converted to MPa first.  The public JSON and
+    Recognized pressure units are converted to MPa first.  The public JSON and
     Equipment List store the numeric/text value without a unit suffix; the
     field/header carries the unit semantics.
     """
